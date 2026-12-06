@@ -6,6 +6,6 @@
   "license": "MIT",
   "author": "Mateo Pinto <mateopinto56@gmail.com>",
   "bin": { "seo-gate": "bin/seo-gate.js", "llms-txt": "bin/llms-txt.js", "ai-readiness": "bin/ai-readiness.js", "a11y-gate": "bin/a11y-gate.js", "contrast": "bin/contrast.js" },
-  "scripts": { "test": "node --test tests/" },
+  "scripts": { "test": "node --test tests/*.test.js" },
   "dependencies": { "axe-core": "^4.10.0", "jsdom": "^26.0.0" }
 }
