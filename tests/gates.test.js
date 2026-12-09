@@ -137,3 +137,7 @@ test("a11y-gate: self-test, good page passes, broken page fails", () => {
   assert.equal(cli("a11y-gate", bad, "--min-impact", "critical").status, 1);
   assert.equal(cli("a11y-gate").status, 2);
 });
+
+test("parsePage decodes hex and named entities in the title", () => {
+  assert.equal(parsePage("<title>It&#x27;s&nbsp;here &#8217;</title>").title, "It's here \u2019");
+});
