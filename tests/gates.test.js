@@ -137,3 +137,9 @@ test("a11y-gate: self-test, good page passes, broken page fails", () => {
   assert.equal(cli("a11y-gate", bad, "--min-impact", "critical").status, 1);
   assert.equal(cli("a11y-gate").status, 2);
 });
+
+test("checkJsonLd does not throw on @type names inherited from Object", () => {
+  for (const t of ["toString", "constructor", "__proto__"]) {
+    assert.deepEqual(checkJsonLd(JSON.stringify({ "@context": "https://schema.org", "@type": t })), []);
+  }
+});
