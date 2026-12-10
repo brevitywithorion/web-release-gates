@@ -137,3 +137,9 @@ test("a11y-gate: self-test, good page passes, broken page fails", () => {
   assert.equal(cli("a11y-gate", bad, "--min-impact", "critical").status, 1);
   assert.equal(cli("a11y-gate").status, 2);
 });
+
+test("crawlerAccess treats Disallow: /* and repeated groups as blocking", () => {
+  assert.equal(crawlerAccess(parseRobots("User-agent: *\nDisallow: /*\n"), "GPTBot"), "blocked");
+  assert.equal(crawlerAccess(parseRobots("User-agent: *\nDisallow: /private\n\nUser-agent: *\nDisallow: /\n"), "GPTBot"), "blocked");
+  assert.equal(crawlerAccess(parseRobots("User-agent: *\nAllow: /\n\nUser-agent: *\nDisallow: /\n"), "GPTBot"), "allowed");
+});
