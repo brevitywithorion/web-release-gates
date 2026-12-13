@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // contrast FOREGROUND BACKGROUND [--level AA|AAA] [--large]
 // WCAG contrast ratio of two colors (#rgb, #rrggbb or rgb(r,g,b)). Exit 0 passes, 1 fails, 2 usage error.
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { passes } from "../lib/contrast.js";
 
 export function run(argv) {
@@ -16,4 +18,4 @@ export function run(argv) {
   } catch (e) { console.error(e.message); return 2; }
 }
 
-if (process.argv[1]?.endsWith("contrast.js")) process.exit(run(process.argv));
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(run(process.argv));
