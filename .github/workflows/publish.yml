@@ -25,8 +25,13 @@ jobs:
           d=$(mktemp -d)
           cd "$d" && npm init -y >/dev/null
           npm install --silent "$GITHUB_WORKSPACE"/*.tgz
-          for b in seo-gate llms-txt ai-readiness a11y-gate contrast; do test -x node_modules/.bin/$b; done
-          node_modules/.bin/seo-gate --help || test $? -le 2
+          mkdir site && echo '<html></html>' > site/index.html
+          rc=0; out=$(node_modules/.bin/seo-gate site) || rc=$?
+          test "$rc" = 1 && case "$out" in *"problem(s)"*) ;; *) false;; esac
+          for b in llms-txt ai-readiness a11y-gate contrast; do
+            rc=0; node_modules/.bin/$b >/dev/null 2>&1 || rc=$?
+            test "$rc" = 2
+          done
   publish:
     needs: test
     runs-on: ubuntu-latest
