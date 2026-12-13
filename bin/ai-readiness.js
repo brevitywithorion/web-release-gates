@@ -3,6 +3,8 @@
 // Static audit of a built site for automated crawlers: robots.txt (per-crawler access, sitemap line), sitemap.xml,
 // llms.txt format, and JSON-LD well-formedness (required properties per type). Rules and sources: see README.
 // Exit 0 no failures (warnings allowed), 1 failures, 2 usage error.
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AI_CRAWLERS, checkJsonLd, crawlerAccess, parseRobots } from "../lib/ai.js";
@@ -51,4 +53,4 @@ export function run(argv) {
   return fails.length ? 1 : 0;
 }
 
-if (process.argv[1]?.endsWith("ai-readiness.js")) process.exit(run(process.argv));
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(run(process.argv));

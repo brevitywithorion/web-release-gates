@@ -2,6 +2,8 @@
 // seo-gate DIR [--config gate.json] [--json]
 // Checks every HTML page of a built site (head metadata, canonical, one h1, lang, image alt, JSON-LD syntax,
 // duplicate titles and descriptions). Exit 0 clean, 1 problems found, 2 usage or read error.
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
 import { DEFAULTS, checkSite } from "../lib/rules.js";
 import { readPages } from "../lib/html.js";
@@ -27,4 +29,4 @@ export function run(argv) {
   return problems.length ? 1 : 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("seo-gate.js")) process.exit(run(process.argv));
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(run(process.argv));
