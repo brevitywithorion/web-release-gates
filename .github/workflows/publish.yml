@@ -21,17 +21,22 @@ jobs:
       - name: Smoke test the packed tarball
         run: |
           set -e
-          npm pack --silent
+          mkdir -p "$RUNNER_TEMP/pkg" && npm pack --silent --pack-destination "$RUNNER_TEMP/pkg"
           d=$(mktemp -d)
           cd "$d" && npm init -y >/dev/null
-          npm install --silent "$GITHUB_WORKSPACE"/*.tgz
+          npm install --silent "$RUNNER_TEMP"/pkg/*.tgz
           mkdir site && echo '<html></html>' > site/index.html
           rc=0; out=$(node_modules/.bin/seo-gate site) || rc=$?
-          test "$rc" = 1 && case "$out" in *"problem(s)"*) ;; *) false;; esac
+          test "$rc" = 1
+          case "$out" in *"problem(s)"*) ;; *) echo "$out"; exit 1;; esac
           for b in llms-txt ai-readiness a11y-gate contrast; do
             rc=0; node_modules/.bin/$b >/dev/null 2>&1 || rc=$?
             test "$rc" = 2
           done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarball
+          path: ${{ runner.temp }}/pkg/*.tgz
   publish:
     needs: test
     runs-on: ubuntu-latest
@@ -39,13 +44,14 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          persist-credentials: false
+          name: tarball
+          path: pkg
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           registry-url: https://npm.pkg.github.com
-      - run: npm publish
+      - run: npm publish ./pkg/*.tgz
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
