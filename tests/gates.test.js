@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { parsePage } from "../lib/html.js";
+import { parsePage, routeOf } from "../lib/html.js";
 import { generate, validate } from "../lib/llms.js";
 import { ratio, passes } from "../lib/contrast.js";
 import { checkJsonLd, parseRobots, crawlerAccess } from "../lib/ai.js";
@@ -24,6 +24,14 @@ function site(files) {
   }
   return d;
 }
+
+test("routeOf maps file paths to routes", () => {
+  assert.equal(routeOf("dist", "dist/index.html"), "/");
+  assert.equal(routeOf("dist", "dist/blog/index.html"), "/blog/");
+  assert.equal(routeOf("dist", "dist/about.html"), "/about");
+  assert.equal(routeOf("dist", "dist/reindex.html"), "/reindex");
+  assert.equal(routeOf("dist", "dist/blog/myindex.html"), "/blog/myindex");
+});
 
 test("parsePage extracts head data", () => {
   const p = parsePage(page({ extra: '<script type="application/ld+json">{"@type":"Thing"}</script>', body: '<img src="a.png">' }));
