@@ -16,7 +16,7 @@ jobs:
         with:
           issue_message: |
             Thanks for opening your first issue in web-release-gates.
-            The contributing guide explains how changes are proposed and reviewed:
+            Contributing guide:
             https://github.com/mateopinto56-go/web-release-gates/blob/main/CONTRIBUTING.md
   greet-pr:
     if: github.event_name == 'pull_request_target'
@@ -28,5 +28,5 @@ jobs:
         with:
           pr_message: |
             Thanks for your first pull request to web-release-gates.
-            The contributing guide explains how changes are proposed and reviewed:
+            Contributing guide:
             https://github.com/mateopinto56-go/web-release-gates/blob/main/CONTRIBUTING.md
