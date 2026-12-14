@@ -151,3 +151,14 @@ test("crawlerAccess treats Disallow: /* and repeated groups as blocking", () => 
   assert.equal(crawlerAccess(parseRobots("User-agent: *\nDisallow: /private\n\nUser-agent: *\nDisallow: /\n"), "GPTBot"), "blocked");
   assert.equal(crawlerAccess(parseRobots("User-agent: *\nAllow: /\n\nUser-agent: *\nDisallow: /\n"), "GPTBot"), "allowed");
 });
+
+test("parsePage decodes hex and named entities in the title", () => {
+  assert.equal(parsePage("<title>It&#x27;s&nbsp;here &#8217;</title>").title, "It's here \u2019");
+  // decoded once: an escaped entity stays literal text
+  assert.equal(parsePage("<title>&#38;lt;b&amp;gt;</title>").title, "&lt;b&gt;");
+  // names are case-sensitive as in HTML; 128-159 use the HTML replacement table
+  assert.equal(parsePage("<title>&NbSp;&AMP;&#X41;</title>").title, "&NbSp;&A");
+  assert.equal(parsePage("<title>It&#39s &#x41 x</title>").title, "It's A x");
+  assert.equal(parsePage("<title>&#128;&#146;&#x9F;</title>").title, "\u20ac\u2019\u0178");
+  assert.equal(parsePage('<meta name="description" content="It&#x27;s&nbsp;here &#8217;">').description, "It's here \u2019");
+});
