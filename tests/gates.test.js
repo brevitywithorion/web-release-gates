@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { parsePage } from "../lib/html.js";
+import { parsePage, routeOf } from "../lib/html.js";
 import { generate, validate } from "../lib/llms.js";
 import { ratio, passes } from "../lib/contrast.js";
 import { checkJsonLd, parseRobots, crawlerAccess } from "../lib/ai.js";
@@ -24,6 +24,14 @@ function site(files) {
   }
   return d;
 }
+
+test("routeOf maps file paths to routes", () => {
+  assert.equal(routeOf("dist", "dist/index.html"), "/");
+  assert.equal(routeOf("dist", "dist/blog/index.html"), "/blog/");
+  assert.equal(routeOf("dist", "dist/about.html"), "/about");
+  assert.equal(routeOf("dist", "dist/reindex.html"), "/reindex");
+  assert.equal(routeOf("dist", "dist/blog/myindex.html"), "/blog/myindex");
+});
 
 test("parsePage extracts head data", () => {
   const p = parsePage(page({ extra: '<script type="application/ld+json">{"@type":"Thing"}</script>', body: '<img src="a.png">' }));
@@ -136,6 +144,23 @@ test("a11y-gate: self-test, good page passes, broken page fails", () => {
   assert.equal(rb.status, 1); assert.match(rb.stdout, /image-alt|button-name/);
   assert.equal(cli("a11y-gate", bad, "--min-impact", "critical").status, 1);
   assert.equal(cli("a11y-gate").status, 2);
+});
+
+test("crawlerAccess treats Disallow: /* and repeated groups as blocking", () => {
+  assert.equal(crawlerAccess(parseRobots("User-agent: *\nDisallow: /*\n"), "GPTBot"), "blocked");
+  assert.equal(crawlerAccess(parseRobots("User-agent: *\nDisallow: /private\n\nUser-agent: *\nDisallow: /\n"), "GPTBot"), "blocked");
+  assert.equal(crawlerAccess(parseRobots("User-agent: *\nAllow: /\n\nUser-agent: *\nDisallow: /\n"), "GPTBot"), "allowed");
+});
+
+test("parsePage decodes hex and named entities in the title", () => {
+  assert.equal(parsePage("<title>It&#x27;s&nbsp;here &#8217;</title>").title, "It's here \u2019");
+  // decoded once: an escaped entity stays literal text
+  assert.equal(parsePage("<title>&#38;lt;b&amp;gt;</title>").title, "&lt;b&gt;");
+  // names are case-sensitive as in HTML; 128-159 use the HTML replacement table
+  assert.equal(parsePage("<title>&NbSp;&AMP;&#X41;</title>").title, "&NbSp;&A");
+  assert.equal(parsePage("<title>It&#39s &#x41 x</title>").title, "It's A x");
+  assert.equal(parsePage("<title>&#128;&#146;&#x9F;</title>").title, "\u20ac\u2019\u0178");
+  assert.equal(parsePage('<meta name="description" content="It&#x27;s&nbsp;here &#8217;">').description, "It's here \u2019");
 });
 
 test("checkJsonLd does not throw on @type names inherited from Object", () => {
