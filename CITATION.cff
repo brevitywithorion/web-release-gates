@@ -2,9 +2,6 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "web-release-gates"
-abstract: >-
-  Five small command-line gates to run on a built static site before you
-  publish it.
 authors:
   - family-names: "Pinto"
     given-names: "Mateo"
