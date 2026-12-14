@@ -154,4 +154,6 @@ test("crawlerAccess treats Disallow: /* and repeated groups as blocking", () => 
 
 test("parsePage decodes hex and named entities in the title", () => {
   assert.equal(parsePage("<title>It&#x27;s&nbsp;here &#8217;</title>").title, "It's here \u2019");
+  // decoded once: an escaped entity stays literal text
+  assert.equal(parsePage("<title>&#38;lt;b&amp;gt;</title>").title, "&lt;b&gt;");
 });
