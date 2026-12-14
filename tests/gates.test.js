@@ -162,3 +162,9 @@ test("parsePage decodes hex and named entities in the title", () => {
   assert.equal(parsePage("<title>&#128;&#146;&#x9F;</title>").title, "\u20ac\u2019\u0178");
   assert.equal(parsePage('<meta name="description" content="It&#x27;s&nbsp;here &#8217;">').description, "It's here \u2019");
 });
+
+test("checkJsonLd does not throw on @type names inherited from Object", () => {
+  for (const t of ["toString", "constructor", "__proto__"]) {
+    assert.deepEqual(checkJsonLd(JSON.stringify({ "@context": "https://schema.org", "@type": t })), []);
+  }
+});
