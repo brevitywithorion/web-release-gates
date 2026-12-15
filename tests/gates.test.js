@@ -168,3 +168,8 @@ test("checkJsonLd does not throw on @type names inherited from Object", () => {
     assert.deepEqual(checkJsonLd(JSON.stringify({ "@context": "https://schema.org", "@type": t })), []);
   }
 });
+
+test("JSON-LD @graph root requires @context", () => {
+  // @graph without @context should fail (inconsistent with plain object handling)
+  assert.ok(checkJsonLd('{"@graph":[{"@type":"Organization","name":"X"}]}').some((p) => /@context/.test(p)));
+});
