@@ -12,6 +12,16 @@ Cinco compuertas pequeñas de línea de comandos para ejecutar sobre un **sitio 
 | `a11y-gate` | [axe-core](https://github.com/dequelabs/axe-core) en cada página, con un `--self-test` que demuestra que la compuerta falla ante una página con defectos sembrados. |
 | `contrast` | Razón de contraste WCAG de dos colores, AA o AAA, texto normal o grande. |
 
+## Lo instalamos por ti
+
+¿Prefieres no montarlo tú? Lo hacemos por ti:
+
+- ponemos las puertas de SEO, preparación para IA y accesibilidad en el CI de tu web para que, una vez activado el bloqueo, una compilación que no las pase no se publique;
+- ajustamos los umbrales y las comprobaciones a tu sitio, y empezamos con las puertas solo avisando antes de que bloqueen nada;
+- lo dejamos probado, documentado y entregado a tu equipo.
+
+Cuéntanos qué usas hoy y te respondemos con alcance y plazo antes de empezar: [Lo instalamos por ti](https://github.com/mateopinto56-go/agent-ops-toolkit/blob/main/docs/lo-instalamos.md?utm_source=github&utm_medium=readme&utm_campaign=web-release-gates).
+
 ## Instalación
 
 ```sh
@@ -58,7 +68,3 @@ bash tests/run.sh
 ## Licencia
 
 MIT, ver [LICENSE](LICENSE).
-
----
-
-¿Lo quieres montado en tu equipo o negocio? → [Lo instalamos por ti](https://github.com/mateopinto56-go/agent-ops-toolkit/blob/main/docs/lo-instalamos.md?utm_source=github&utm_medium=readme&utm_campaign=web-release-gates)
