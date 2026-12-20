@@ -5,7 +5,7 @@
 // Exit 0 no failures (warnings allowed), 1 failures, 2 usage error.
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { AI_CRAWLERS, checkJsonLd, crawlerAccess, parseRobots } from "../lib/ai.js";
 import { readPages } from "../lib/html.js";
@@ -42,8 +42,15 @@ export function run(argv) {
   const args = argv.slice(2);
   const ci = args.indexOf("--crawlers");
   const dir = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--crawlers");
-  if (!dir || !existsSync(dir)) { console.error("usage: ai-readiness DIR [--require-llms] [--crawlers A,B] [--json]"); return 2; }
-  const findings = audit(dir, { requireLlms: args.includes("--require-llms"), crawlers: ci >= 0 ? args[ci + 1].split(",") : AI_CRAWLERS });
+  if (!dir || !existsSync(dir) || !statSync(dir).isDirectory()) { console.error("usage: ai-readiness DIR [--require-llms] [--crawlers A,B] [--json]"); return 2; }
+  let crawlers = AI_CRAWLERS;
+  if (ci >= 0) {
+    const raw = args[ci + 1];
+    if (!raw || raw.startsWith("--")) { console.error("usage: ai-readiness DIR [--require-llms] [--crawlers A,B] [--json]"); return 2; }
+    crawlers = raw.split(",").map((s) => s.trim()).filter(Boolean);
+    if (!crawlers.length) { console.error("usage: ai-readiness DIR [--require-llms] [--crawlers A,B] [--json]"); return 2; }
+  }
+  const findings = audit(dir, { requireLlms: args.includes("--require-llms"), crawlers });
   const fails = findings.filter((f) => f.level === "fail");
   if (args.includes("--json")) console.log(JSON.stringify({ findings }, null, 2));
   else {

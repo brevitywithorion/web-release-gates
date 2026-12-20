@@ -74,8 +74,37 @@ test("seo-gate: duplicates, noindex skip and config overrides", () => {
 });
 
 test("seo-gate usage errors", () => {
-  assert.equal(cli("seo-gate").status, 2);
-  assert.equal(cli("seo-gate", site({ "x.txt": "no html" })).status, 2);
+  const d = site({ "index.html": page() });
+  const fileArg = join(d, "index.html");
+  const badJson = join(mkdtempSync(join(tmpdir(), "cfg-")), "bad.json");
+  writeFileSync(badJson, "{not json");
+  const nullJson = join(mkdtempSync(join(tmpdir(), "cfg-")), "null.json");
+  writeFileSync(nullJson, "null");
+
+  for (const args of [
+    [],
+    [site({ "x.txt": "no html" })],
+    [d, "--config", join(d, "missing.json")],
+    [d, "--config"],
+    [d, "--config", badJson],
+    [d, "--config", nullJson],
+    [fileArg],
+  ]) {
+    const r = cli("seo-gate", ...args);
+    assert.equal(r.status, 2, `seo-gate ${args.join(" ")}`);
+    assert.ok(r.stderr.trim().length > 0);
+    assert.doesNotMatch(r.stderr, /\n\s+at /);
+  }
+
+  for (const args of [
+    [fileArg],
+    [d, "--crawlers"],
+  ]) {
+    const r = cli("ai-readiness", ...args);
+    assert.equal(r.status, 2, `ai-readiness ${args.join(" ")}`);
+    assert.ok(r.stderr.trim().length > 0);
+    assert.doesNotMatch(r.stderr, /\n\s+at /);
+  }
 });
 
 test("llms.txt: generate follows the format and validates; invalid files fail", () => {
