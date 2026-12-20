@@ -7,7 +7,7 @@
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
-import { audit, BROKEN_PAGE } from "../lib/axe.js";
+import { audit, BROKEN_PAGE, IMPACT } from "../lib/axe.js";
 import { readPages } from "../lib/html.js";
 
 export async function run(argv) {
@@ -18,9 +18,10 @@ export async function run(argv) {
     return v.length ? 0 : 1;
   }
   const mi = args.indexOf("--min-impact");
-  const minImpact = mi >= 0 ? args[mi + 1] : "serious";
+  const rawMinImpact = mi >= 0 ? args[mi + 1] : "serious";
+  const minImpact = typeof rawMinImpact === "string" ? rawMinImpact.toLowerCase() : "";
   const dir = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--min-impact");
-  if (!dir || !existsSync(dir)) { console.error("usage: a11y-gate DIR [--min-impact serious] [--json] | a11y-gate --self-test"); return 2; }
+  if (!dir || !existsSync(dir) || !IMPACT.includes(minImpact)) { console.error("usage: a11y-gate DIR [--min-impact serious|critical|moderate|minor] [--json] | a11y-gate --self-test"); return 2; }
   const pages = readPages(dir);
   if (!pages.length) { console.error("no HTML pages found in " + dir); return 2; }
   const report = [];

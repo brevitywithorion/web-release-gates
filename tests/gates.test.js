@@ -9,6 +9,7 @@ import { parsePage, routeOf } from "../lib/html.js";
 import { generate, validate } from "../lib/llms.js";
 import { ratio, passes } from "../lib/contrast.js";
 import { checkJsonLd, parseRobots, crawlerAccess } from "../lib/ai.js";
+import { audit as auditA11y } from "../lib/axe.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = (tool, ...args) => spawnSync("node", [join(ROOT, "bin", tool + ".js"), ...args], { encoding: "utf8" });
@@ -172,4 +173,16 @@ test("checkJsonLd does not throw on @type names inherited from Object", () => {
 test("JSON-LD @graph root requires @context", () => {
   // @graph without @context should fail (inconsistent with plain object handling)
   assert.ok(checkJsonLd('{"@graph":[{"@type":"Organization","name":"X"}]}').some((p) => /@context/.test(p)));
+});
+
+test("a11y-gate validates --min-impact and accepts case-insensitive values", async () => {
+  // Page with a moderate 'region' violation (h1 outside a landmark) and no serious/critical violations
+  const moderateOnly = site({ "index.html": page() });
+  assert.equal(cli("a11y-gate", moderateOnly, "--min-impact", "moderate").status, 1);
+  assert.equal(cli("a11y-gate", moderateOnly, "--min-impact", "serious").status, 0);
+  assert.equal(cli("a11y-gate", moderateOnly, "--min-impact", "Serious").status, 0);
+  assert.equal(cli("a11y-gate", moderateOnly, "--min-impact", "high").status, 2);
+  assert.equal(cli("a11y-gate", moderateOnly, "--min-impact").status, 2);
+  await assert.rejects(() => auditA11y(page(), { minImpact: "high" }), RangeError);
+  await assert.rejects(() => auditA11y(page(), { minImpact: null }), RangeError);
 });
