@@ -1,0 +1,56 @@
+name: publish
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Tag must match package.json version
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm ci
+      - run: bash tests/run.sh
+      - name: Smoke test the packed tarball
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/pkg" && npm pack --silent --pack-destination "$RUNNER_TEMP/pkg"
+          d=$(mktemp -d)
+          cd "$d" && npm init -y >/dev/null
+          npm install --silent "$RUNNER_TEMP"/pkg/*.tgz
+          mkdir site && echo '<html></html>' > site/index.html
+          rc=0; out=$(node_modules/.bin/seo-gate site) || rc=$?
+          test "$rc" = 1
+          case "$out" in *"[title] missing <title>"*) ;; *) echo "$out"; exit 1;; esac
+          for b in llms-txt ai-readiness a11y-gate contrast; do
+            rc=0; node_modules/.bin/$b >/dev/null 2>&1 || rc=$?
+            test "$rc" = 2
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tarball
+          path: ${{ runner.temp }}/pkg/*.tgz
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: tarball
+          path: pkg
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+      - run: npm publish ./pkg/*.tgz
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

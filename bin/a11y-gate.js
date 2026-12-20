@@ -4,6 +4,8 @@
 // Runs axe-core (in jsdom) on every HTML page of a built site and fails on violations at or above --min-impact.
 // --self-test checks that the gate itself works: a page with seeded defects MUST fail (exit 0 if it does).
 // Exit 0 passed, 1 violations found, 2 usage or setup error. Mechanical help only: it does not replace manual review.
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
 import { audit, BROKEN_PAGE } from "../lib/axe.js";
 import { readPages } from "../lib/html.js";
@@ -32,4 +34,4 @@ export async function run(argv) {
   return bad.length ? 1 : 0;
 }
 
-if (process.argv[1]?.endsWith("a11y-gate.js")) run(process.argv).then((c) => process.exit(c));
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) run(process.argv).then((c) => process.exit(c));
