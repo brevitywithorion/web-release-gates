@@ -31,6 +31,14 @@ npx seo-gate dist            # or: node bin/seo-gate.js dist
 
 Node 20+.
 
+Releases are also published to GitHub Packages. The registry asks you to log in even for public packages: use your GitHub username and a personal access token (classic) with `read:packages` as the password ([GitHub docs](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry)).
+
+```sh
+npm login --scope=@mateopinto56-go --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install --save-dev @mateopinto56-go/web-release-gates
+npx seo-gate dist            # also: llms-txt, ai-readiness, a11y-gate, contrast
+```
+
 ## Examples
 
 ```sh
