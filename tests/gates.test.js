@@ -173,3 +173,70 @@ test("JSON-LD @graph root requires @context", () => {
   // @graph without @context should fail (inconsistent with plain object handling)
   assert.ok(checkJsonLd('{"@graph":[{"@type":"Organization","name":"X"}]}').some((p) => /@context/.test(p)));
 });
+
+test("parsePage and seo-gate ignore HTML comments when counting h1 and images", () => {
+  const commented = page({
+    body: `<!-- <h1>Old title</h1> -->
+      <!--
+        <h1>Draft heading</h1>
+        <img src="draft.png">
+      -->
+      <img src="hero.png" alt="Hero">`,
+  });
+  const parsed = parsePage(commented);
+  assert.equal(parsed.h1, 1);
+  assert.equal(parsed.imagesWithoutAlt, 0);
+  assert.equal(cli("seo-gate", site({ "index.html": commented })).status, 0);
+
+  // Only h1 is inside a comment -> seo-gate fails [h1] with 0 found
+  const onlyCommentedH1 = page({ h1: 0, body: "<!-- <h1>Hidden</h1> -->" });
+  const r = cli("seo-gate", site({ "index.html": onlyCommentedH1 }));
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /\[h1\].*found 0/);
+
+  // Abrupt-closing empty comments (<!--> and <!--->) and --!> do not swallow real tags
+  const html5Comments = parsePage(`<!--><h1>One</h1><!---><img src="a.png"><!-- c --!><!-- <img src="b.png"> -->`);
+  assert.equal(html5Comments.h1, 1);
+  assert.equal(html5Comments.imagesWithoutAlt, 1);
+
+  // Unclosed comment ignores trailing tags through EOF
+  const unclosed = parsePage(`<h1>One</h1><!-- <h1>Two</h1><img src="x.png">`);
+  assert.equal(unclosed.h1, 1);
+  assert.equal(unclosed.imagesWithoutAlt, 0);
+
+  // Comment-like text inside quoted attributes, <title>, and JSON-LD <script> is preserved
+  const preserved = parsePage(page({
+    title: "Café <!-- not a comment --> guide",
+    extra: '<script type="application/ld+json">{"@type":"Thing","description":"<!-- keep -->"}</script>',
+    body: '<img src="a.png" data-open="<!--" alt="Real alt" data-close="-->"><!-- <img src="b.png"> -->',
+  }));
+  assert.equal(preserved.title, "Café <!-- not a comment --> guide");
+  assert.equal(preserved.jsonld[0], '{"@type":"Thing","description":"<!-- keep -->"}');
+  assert.equal(preserved.h1, 1);
+  assert.equal(preserved.imagesWithoutAlt, 0);
+});
+
+test("comment-like text that a browser does not treat as a comment is kept", () => {
+  // "<!--" inside a script string is script text, and the real comment after the script is still removed
+  const script = parsePage('<script>var a = "<!--";</script><h1>One</h1><img src="a.png"><!-- <img src="b.png"> -->');
+  assert.equal(script.h1, 1);
+  assert.equal(script.imagesWithoutAlt, 1);
+
+  // A bogus comment (<!x ...>) ends at the first ">", so the "<!--" inside it does not start a comment
+  const bogus = parsePage('<!x <!-- ><h1>One</h1>');
+  assert.equal(bogus.h1, 1);
+
+  // Inside SVG, <![CDATA[ ... ]]> is text, so comment markers there are not comments
+  const cdata = parsePage('<svg><![CDATA[<!-- <p>x</p> ]]></svg><!-- <h1>Two</h1> --><h1>One</h1>');
+  assert.equal(cdata.h1, 1);
+
+  // Comments inside <template> are removed too
+  const template = parsePage('<template><!-- <h1>Two</h1><img src="b.png"> --></template><h1>One</h1>');
+  assert.equal(template.h1, 1);
+  assert.equal(template.imagesWithoutAlt, 0);
+
+  // Offsets stay aligned after astral characters and CRLF line endings
+  const offsets = parsePage('<p>😀😀</p>\r\n<!--\r\n<h1>Two</h1><img src="b.png">\r\n-->\r\n<h1>One</h1><html lang="fr">');
+  assert.equal(offsets.h1, 1);
+  assert.equal(offsets.imagesWithoutAlt, 0);
+});
